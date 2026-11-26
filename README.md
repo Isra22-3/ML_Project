@@ -29,7 +29,7 @@ project/
 
 ## Installation
 
-Python 3.<VERSION> is recommended.
+Python 3.12.10 is recommended.
 
 ```
 pip install -r requirements.txt
@@ -42,12 +42,12 @@ The text notebooks use NLTK stopwords. They download them automatically
 
 Put the data in the `datasets/` folder. Use the original, raw data.
 
-| Part | Download link | Put it here |
+|| Part | Download link | Put it here |
 |---|---|---|
-| A | <KAGGLE LINK> | `datasets/<FILE NAME>` |
-| B | <KAGGLE LINK> (not uploaded, too large) | `datasets/images/flowers/<class folders>` |
-| C | <UCI LINK> | `datasets/<FILE NAME>` |
-| C (Arabic) | <LINK> | `datasets/<FILE NAME>` |
+| A | [Medical Insurance Cost (Kaggle)](https://www.kaggle.com/datasets/mirichoi0218/insurance) | `datasets/numerical/insurance.csv` |
+| B | [Flowers Recognition (Kaggle)](https://www.kaggle.com/datasets/alxmamaev/flowers-recognition) (not uploaded, too large) | `datasets/images/flowers/` (one folder per class) |
+| C | [SMS Spam Collection (UCI)](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) | `datasets/text/SMSSpamCollection` |
+| C (Arabic) | [AJGT Arabic tweets](https://github.com/komari6/Arabic-twitter-corpus-AJGT) | `datasets/text/AJGT.xlsx` |
 
 The flowers folder must contain one sub-folder per class: daisy, dandelion, rose, sunflower, tulip.
 
@@ -93,4 +93,12 @@ See the project report for the full metrics, confusion matrices and discussion.
 
 | Name | Student ID | Contribution |
 |---|---|---|
-| <NAME> | <ID> | <WHAT THEY DID> |
+| Isra Abdalla Hassan Babiker | 212401671 | Text (Part C) |
+| Toga Mohamed Abdalla Hemt | 212401677 | Text (Part C) |
+| Bayan Nader Abdalarazig | 212377498 | GUI (Part D) |
+| Hassan Mohamed Hassan Mustafa | 212400302 | Image processing (Part B) |
+| Ammar Mohamed Abdalmajeed Othman | 212377504 | Image processing (Part B) |
+| Israa Naser Mustafa Abdalwahed | 212400138 | Numerical data (Part A) |
+| Shahd Khaled Fathy Seid | 212400525 | Numerical data (Part A) |
+
+
