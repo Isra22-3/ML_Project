@@ -1,0 +1,96 @@
+# Machine Learning Project
+
+Machine learning on three types of data (numbers, images, text) with a simple GUI.
+Capital University – 
+
+| Part | Problem | Dataset | Models |
+|---|---|---|---|
+| A | Regression (insurance charges) | Medical Insurance Cost (Kaggle) | Linear Regression, KNN Regressor |
+| B | Image classification (5 flowers) | Flowers Recognition (Kaggle) | Logistic Regression, KNN, K-Means |
+| C | Text classification (spam / ham) | SMS Spam Collection (UCI) | Logistic Regression, Linear SVM |
+| C (bonus) | Arabic sentiment | AJGT Arabic tweets | Logistic Regression, Linear SVM, Naive Bayes, Random Forest, Voting |
+| D | GUI | – | Loads all saved models |
+
+Bonuses: ensemble models, implementation from scratch (NumPy), Arabic text.
+
+## Project structure
+
+```
+project/
+├── part_a_numerical/   01_insurance_eda.ipynb
+├── part_b_images/      part_b_images.ipynb
+├── part_c_text/        part_c_text.ipynb, part_c_arabic.ipynb
+├── gui/                app.py
+├── models/             saved models (.pkl)
+├── datasets/           data (see "Datasets")
+├── README.md
+└── requirements.txt
+```
+
+## Installation
+
+Python 3.<VERSION> is recommended.
+
+```
+pip install -r requirements.txt
+```
+
+The text notebooks use NLTK stopwords. They download them automatically
+(`nltk.download("stopwords")`), so an internet connection is needed the first time.
+
+## Datasets
+
+Put the data in the `datasets/` folder. Use the original, raw data.
+
+| Part | Download link | Put it here |
+|---|---|---|
+| A | <KAGGLE LINK> | `datasets/<FILE NAME>` |
+| B | <KAGGLE LINK> (not uploaded, too large) | `datasets/images/flowers/<class folders>` |
+| C | <UCI LINK> | `datasets/<FILE NAME>` |
+| C (Arabic) | <LINK> | `datasets/<FILE NAME>` |
+
+The flowers folder must contain one sub-folder per class: daisy, dandelion, rose, sunflower, tulip.
+
+## How to run the notebooks
+
+Open each notebook in Jupyter and run **Kernel → Restart & Run All** (run the cells from top to bottom).
+Each notebook trains the models and saves them in `models/`.
+
+1. `part_a_numerical/01_insurance_eda.ipynb` – Part A
+2. `part_b_images/part_b_images.ipynb` – Part B
+3. `part_c_text/part_c_text.ipynb` – Part C (English)
+4. `part_c_text/part_c_arabic.ipynb` – Part C bonus (Arabic)
+
+All splits and models use `random_state=42`, so the results are the same on every run.
+
+## How to launch the GUI
+
+The notebooks must be run first (or the `models/` folder must contain the `.pkl` files). Then, from the project root:
+
+```
+streamlit run gui/app.py
+```
+
+The GUI has 4 tabs: insurance cost, flower recognition, SMS spam filter, and Arabic sentiment.
+It only loads the saved models and never retrains.
+
+## Main results (test set)
+
+| Part | Model | Result |
+|---|---|---|
+| A | Linear Regression | R² = 0.777 |
+| A | KNN Regressor (k=3) | R² = 0.826 |
+| B | Logistic Regression | Accuracy = 0.472 |
+| B | KNN (k=10) | Accuracy = 0.332 |
+| B | K-Means (30 clusters) | Accuracy = 0.324, silhouette ≈ -0.04 |
+| C | Logistic Regression | Accuracy = 0.9858 |
+| C | Linear SVM | Accuracy = 0.9871 |
+| C (Arabic) | Logistic Regression / Linear SVM | Accuracy = 0.8185 |
+
+See the project report for the full metrics, confusion matrices and discussion.
+
+## Team
+
+| Name | Student ID | Contribution |
+|---|---|---|
+| <NAME> | <ID> | <WHAT THEY DID> |
