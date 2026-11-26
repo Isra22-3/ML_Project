@@ -93,8 +93,8 @@ See the project report for the full metrics, confusion matrices and discussion.
 
 | Name | Student ID | Contribution |
 |---|---|---|
-| Isra Abdalla Hassan Babiker | 212401671 | Text (Part C) |
-| Toga Mohamed Abdalla Hemt | 212401677 | Text (Part C) |
+| Isra Abdalla Hassan Babiker | 212401671 | Text processing (Part C) |
+| Toga Mohamed Abdalla Hemt | 212401677 | Text processing (Part C) |
 | Bayan Nader Abdalarazig | 212377498 | GUI (Part D) |
 | Hassan Mohamed Hassan Mustafa | 212400302 | Image processing (Part B) |
 | Ammar Mohamed Abdalmajeed Othman | 212377504 | Image processing (Part B) |
