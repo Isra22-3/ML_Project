@@ -1,13 +1,14 @@
-numpy
-pandas
-matplotlib
-seaborn
-scikit-learn
-scikit-image
-opencv-python
-nltk
-joblib
-streamlit
-pillow
-jupyter
-openpyxl
+ib seaborn"
+joblib==1.6.0
+matplotlib==3.11.2
+matplotlib-inline==0.2.2
+nltk==3.10.4
+numpy==2.5.5
+opencv-python==5.1.0.95
+openpyxl==3.1.5
+pandas==3.1.1
+pillow==13.0.0
+scikit-image==0.26.0
+scikit-learn==1.9.1
+seaborn==0.13.2
+streamlit==1.67.0
