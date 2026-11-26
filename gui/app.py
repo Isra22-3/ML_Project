@@ -384,7 +384,7 @@ with tab2:
     with st.expander("Model performance on the test set"):
         metrics_table(["Model", "Accuracy", "Macro F1"],
                       [["Logistic Regression", "0.472", "0.463"],
-                       ["KNN (k=10)", "0.332", "0.269"],
+                       ["KNN (k=23,cosine)", "0.460", "0.432"],
                        ["K-Means (30 clusters)", "0.324", "0.284"]])
         st.caption("These models use hand-made features (HOG and color histograms), so "
                    "treat the predictions as a demonstration.")

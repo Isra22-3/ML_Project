@@ -81,11 +81,13 @@ It only loads the saved models and never retrains.
 | A | Linear Regression | R² = 0.777 |
 | A | KNN Regressor (k=3) | R² = 0.826 |
 | B | Logistic Regression | Accuracy = 0.472 |
-| B | KNN (k=10) | Accuracy = 0.332 |
+| B | KNN (k=23,cosine) | Accuracy = 0.460 |
 | B | K-Means (30 clusters) | Accuracy = 0.324, silhouette ≈ -0.04 |
+| B | Soft Voting (LR + KNN) | Accuracy = 0.522
 | C | Logistic Regression | Accuracy = 0.9858 |
 | C | Linear SVM | Accuracy = 0.9871 |
 | C (Arabic) | Logistic Regression / Linear SVM | Accuracy = 0.8185 |
+
 
 See the project report for the full metrics, confusion matrices and discussion.
 
