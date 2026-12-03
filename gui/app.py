@@ -9,11 +9,11 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from PIL import Image
-from skimage.feature import hog
+from skimage.feature import hog, local_binary_pattern
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = BASE_DIR / "models"
-IMG_SIZE = 64
+IMG_SIZE = 128   # must match the flowers notebook (part_b_images_v2)
 
 st.set_page_config(page_title="ML Project Dashboard", page_icon="📈", layout="wide")
 
@@ -146,6 +146,7 @@ def metrics_table(headers, rows):
 @st.cache_resource
 def load_models():
     files = {
+        "ins_gb": "insurance_gb.pkl",
         "ins_knn": "insurance_knn.pkl",
         "ins_linreg": "insurance_linreg.pkl",
         "ins_imputer": "insurance_imputer.pkl",
@@ -153,6 +154,7 @@ def load_models():
         "ins_columns": "insurance_columns.pkl",
         "fl_logreg": "flowers_logreg.pkl",
         "fl_knn": "flowers_knn.pkl",
+        "fl_voting": "flowers_voting.pkl",
         "fl_kmeans": "flowers_kmeans.pkl",
         "fl_mapping": "flowers_kmeans_mapping.pkl",
         "fl_scaler": "flowers_scaler.pkl",
@@ -195,20 +197,111 @@ def predict_insurance(age, bmi, children, sex, smoker, region, model_name):
         row["region_" + region] = 1
     new_df = pd.DataFrame([row], columns=columns)
     x = M["ins_scaler"].transform(M["ins_imputer"].transform(new_df))
-    model = M["ins_knn"] if model_name == "KNN Regressor" else M["ins_linreg"]
+    if model_name == "Gradient Boosting":
+        model = M["ins_gb"]
+    elif model_name == "KNN Regressor":
+        model = M["ins_knn"]
+    else:
+        model = M["ins_linreg"]
     return float(model.predict(x)[0])
 
 
 # --------------------------------------------------------- Part B: flowers
+# This feature code must stay identical to extract_features in part_b_images_v2.ipynb
+def hist_norm(h):
+    return h / (h.sum() + 1e-8)
+
+
+def hsv_hist(hsv):
+    out = []
+    for c, (bins, rng) in enumerate([(32, [0, 180]), (16, [0, 256]), (16, [0, 256])]):
+        out.append(hist_norm(cv2.calcHist([hsv], [c], None, [bins], rng).flatten()))
+    return np.concatenate(out)
+
+
+def masked_hsv_hist(hsv, mask):
+    out = []
+    for c, (bins, rng) in enumerate([(32, [0, 180]), (16, [0, 256]), (16, [0, 256])]):
+        out.append(hist_norm(cv2.calcHist([hsv], [c], mask, [bins], rng).flatten()))
+    return np.concatenate(out)
+
+
+def shape_centre_features(gray, hsv, keep):
+    h, w = gray.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt((yy - h / 2) ** 2 + (xx - w / 2) ** 2) / (min(h, w) / 2)   # 0 at centre, 1 at edge
+    # 8 rings: average brightness from the centre outwards
+    ring = [gray[(r >= a) & (r < a + 0.125)].mean() / 255 for a in np.arange(0, 1.0, 0.125)]
+    # centre stats: a sunflower has a big dark brown disc
+    centre = r < 0.3
+    v = hsv[..., 2]
+    cstats = [v[centre].mean() / 255, v[centre].std() / 255,
+              (v[centre] < 80).mean(), hsv[..., 1][centre].mean() / 255]
+    # shape of the biggest flower-coloured blob
+    m = cv2.morphologyEx(keep.astype(np.uint8) * 255, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if cnts:
+        c = max(cnts, key=cv2.contourArea)
+        area = cv2.contourArea(c)
+        per = cv2.arcLength(c, True) + 1e-8
+        hull = cv2.contourArea(cv2.convexHull(c)) + 1e-8
+        shape = [area / (h * w), 4 * np.pi * area / per ** 2, area / hull]
+    else:
+        shape = [0.0, 0.0, 0.0]
+    return np.array(ring + cstats + shape, dtype=np.float64)
+
+
+def extra_features(img, gray, hsv):
+    hch, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    green = (hch >= 35) & (hch <= 85) & (s > 40)    # leaves and grass
+    keep = (~green) & (v > 40)                       # flower-like pixels
+    if keep.mean() < 0.02:                           # nothing left: use all pixels
+        keep = np.ones_like(keep)
+    mask = keep.astype(np.uint8) * 255
+    feats = [masked_hsv_hist(hsv, mask),             # 64: colours without leaves
+             [green.mean(), keep.mean()]]            # 2: how much green and flower
+    lbp2 = local_binary_pattern(gray, P=16, R=2, method="uniform")
+    feats.append(hist_norm(np.bincount(lbp2.astype(int).ravel(), minlength=18).astype(float)))  # 18: bigger texture
+    feats.append(shape_centre_features(gray, hsv, keep))   # 15: centre brightness and outline
+    return np.concatenate([np.ravel(f) for f in feats])
+
+
 def extract_features(img):
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    hog_feat = hog(gray, orientations=9, pixels_per_cell=(8, 8),
-                   cells_per_block=(2, 2), block_norm="L2-Hys")
-    hists = []
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    h, w = gray.shape
+    feats = []
+
+    # HOG: edges and shape
+    feats.append(hog(gray, orientations=9, pixels_per_cell=(16, 16),
+                     cells_per_block=(2, 2), block_norm="L2-Hys"))
+
+    # RGB colour histogram
     for c in range(3):
-        h = cv2.calcHist([img], [c], None, [16], [0, 256]).flatten()
-        hists.append(h / h.sum())
-    return np.concatenate([hog_feat] + hists)
+        feats.append(hist_norm(cv2.calcHist([img], [c], None, [16], [0, 256]).flatten()))
+
+    # HSV histogram: whole image, then centre only
+    feats.append(hsv_hist(hsv))
+    feats.append(hsv_hist(hsv[h // 4:3 * h // 4, w // 4:3 * w // 4]))
+
+    # Colour moments in HSV
+    pix = hsv.reshape(-1, 3).astype(np.float32)
+    mean, std = pix.mean(axis=0), pix.std(axis=0)
+    skew = ((pix - mean) ** 3).mean(axis=0) / (std ** 3 + 1e-8)
+    feats += [mean / 255, std / 255, skew]
+
+    # LBP texture histogram
+    lbp = local_binary_pattern(gray, P=8, R=1, method="uniform")
+    feats.append(hist_norm(np.bincount(lbp.astype(int).ravel(), minlength=10).astype(float)))
+
+    # Spatial colour layout: mean HSV on a 4x4 grid
+    grid = cv2.resize(hsv, (4, 4), interpolation=cv2.INTER_AREA).astype(np.float32).ravel() / 255
+    feats.append(grid)
+
+    # h) Flower-only colours (green leaves removed) and larger-scale texture
+    feats.append(extra_features(img, gray, hsv))
+
+    return np.concatenate(feats)
 
 
 def predict_flower(pil_image, model_name):
@@ -217,12 +310,9 @@ def predict_flower(pil_image, model_name):
     feat = extract_features(img).reshape(1, -1)
     z = M["fl_pca"].transform(M["fl_scaler"].transform(feat))
     probs, cluster = None, None
-    if model_name == "Logistic Regression":
-        model = M["fl_logreg"]
-        pred = int(model.predict(z)[0])
-        probs = model.predict_proba(z)[0]
-    elif model_name == "KNN":
-        model = M["fl_knn"]
+    if model_name in ("Voting", "Logistic Regression", "KNN"):
+        model = {"Voting": M["fl_voting"], "Logistic Regression": M["fl_logreg"],
+                 "KNN": M["fl_knn"]}[model_name]
         pred = int(model.predict(z)[0])
         probs = model.predict_proba(z)[0]
     else:
@@ -320,7 +410,7 @@ with st.sidebar:
              "SMS Spam Collection (UCI)  \nAJGT Arabic tweets")
     st.markdown("**Pipeline**")
     st.write("Each input goes through the same preprocessing as in training: "
-             "imputer and scaler, HOG and PCA, TF-IDF.")
+             "imputer and scaler, HOG, colour and texture features with PCA, TF-IDF.")
 
 tab1, tab2, tab3, tab4 = st.tabs(
     ["Insurance Cost", "Flower Recognition", "SMS Spam Filter", "Arabic Sentiment"])
@@ -337,7 +427,8 @@ with tab1:
         sex = c2.selectbox("Sex", ["male", "female"], key="sex")
         smoker = c1.selectbox("Smoker", ["no", "yes"], key="smoker")
         region = c2.selectbox("Region", ["northeast", "northwest", "southeast", "southwest"], key="region")
-        model_a = st.radio("Model", ["KNN Regressor", "Linear Regression"], horizontal=True, key="model_a")
+        model_a = st.radio("Model", ["Gradient Boosting", "KNN Regressor", "Linear Regression"],
+                           horizontal=True, key="model_a")
         go_ins = st.button("Estimate charges", key="btn_ins")
     with right:
         if go_ins:
@@ -349,15 +440,17 @@ with tab1:
             empty_card("Your estimate will appear here.")
     with st.expander("Model performance on the test set"):
         metrics_table(["Model", "MAE", "RMSE", "R²"],
-                      [["Linear Regression", "4,041.91", "6,162.78", "0.777"],
-                       ["KNN Regressor (k=3)", "3,270.54", "5,451.26", "0.826"]])
+                      [["Gradient Boosting", "2,506.16", "4,623.07", "0.875"],
+                       ["KNN Regressor (k=3)", "3,270.54", "5,451.26", "0.826"],
+                       ["Linear Regression", "4,041.91", "6,162.78", "0.777"]])
 
 # -------------------------------------------------------------- tab 2: image
 with tab2:
     section("Flower recognition", "Upload a photo of a daisy, dandelion, rose, sunflower or tulip.")
     left, right = st.columns([1, 1.2], gap="large")
     with left:
-        model_b = st.radio("Model", ["Logistic Regression", "KNN", "K-Means"], horizontal=True, key="model_b")
+        model_b = st.radio("Model", ["Voting", "Logistic Regression", "KNN", "K-Means"],
+                           horizontal=True, key="model_b")
         upload = st.file_uploader("Upload a flower photo (JPG or PNG)", type=["jpg", "jpeg", "png"], key="upload")
         image = None
         if upload is not None:
@@ -383,10 +476,11 @@ with tab2:
             empty_card("Upload an image and press the button to see the prediction.")
     with st.expander("Model performance on the test set"):
         metrics_table(["Model", "Accuracy", "Macro F1"],
-                      [["Logistic Regression", "0.472", "0.463"],
-                       ["KNN (k=23,cosine)", "0.460", "0.432"],
-                       ["K-Means (30 clusters)", "0.324", "0.284"]])
-        st.caption("These models use hand-made features (HOG and color histograms), so "
+                      [["Voting (soft)", "0.691", "0.684"],
+                       ["Logistic Regression", "0.657", "0.652"],
+                       ["KNN (k=10)", "0.594", "0.578"],
+                       ["K-Means (30 clusters)", "0.443", "0.420"]])
+        st.caption("These models use hand-made features (HOG, colour and texture), so "
                    "treat the predictions as a demonstration.")
 
 # --------------------------------------------------------------- tab 3: text
