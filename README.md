@@ -18,7 +18,7 @@ Bonuses: ensemble models, implementation from scratch (NumPy), Arabic text.
 ```
 project/
 ├── part_a_numerical/   01_insurance_eda.ipynb
-├── part_b_images/      part_b_images.ipynb
+├── part_b_images/      part_b_images_v2.ipynb
 ├── part_c_text/        part_c_text.ipynb, part_c_arabic.ipynb
 ├── gui/                app.py
 ├── models/             saved models (.pkl)
@@ -75,18 +75,49 @@ The GUI has 4 tabs: insurance cost, flower recognition, SMS spam filter, and Ara
 It only loads the saved models and never retrains.
 
 ## Main results (test set)
+### Part A: Insurance (regression)
 
-| Part | Model | Result |
-|---|---|---|
-| A | Linear Regression | R² = 0.777 |
-| A | KNN Regressor (k=3) | R² = 0.826 |
-| B | Logistic Regression | Accuracy = 0.472 |
-| B | KNN (k=23,cosine) | Accuracy = 0.460 |
-| B | K-Means (30 clusters) | Accuracy = 0.324, silhouette ≈ -0.04 |
-| B | Soft Voting (LR + KNN) | Accuracy = 0.522|
-| C | Logistic Regression | Accuracy = 0.9858 |
-| C | Linear SVM | Accuracy = 0.9871 |
-| C (Arabic) | Logistic Regression / Linear SVM | Accuracy = 0.8185 |
+| Model | Type | R² | MAE | RMSE |
+|---|---|---:|---:|---:|
+| Linear Regression | Base | 0.777 | 4,041.91 | 6,162.78 |
+| KNN Regressor (k=3) | Base | 0.826 | 3,270.54 | 5,451.26 |
+| Voting (Linear + KNN) | Bonus | 0.827 | 3,334.08 | 5,428.22 |
+| **Gradient Boosting** | Bonus | **0.875** | **2,506.16** | **4,623.07** |
+| Linear Regression from scratch | Bonus | 0.777 | 4,041.91 | 6,162.78 |
+
+### Part B: Flowers (5 classes)
+
+| Model | Type | Accuracy | Macro F1 |
+|---|---|---:|---:|
+| Logistic Regression | Base | 0.6574 | 0.6524 |
+| KNN (k=10, cosine) | Base | 0.5941 | 0.5781 |
+| K-Means (30 clusters) | Base | 0.4429 | 0.4203 |
+| **Soft Voting (LR + KNN)** | Bonus | **0.6914** | **0.6839** |
+| Random Forest | Bonus | 0.5463 | 0.5201 |
+| Softmax Regression from scratch | Bonus | 0.6296 | 0.6217 |
+
+K-Means silhouette score: −0.0453 (train), −0.0674 (test).
+
+### Part C: SMS spam
+
+| Model | Type | Accuracy | Spam precision | Spam recall | Spam F1 |
+|---|---|---:|---:|---:|---:|
+| Logistic Regression | Base | 0.9858 | 0.9888 | 0.8980 | 0.9412 |
+| **Linear SVM** | Base | **0.9871** | 0.9889 | 0.9082 | **0.9468** |
+| Naive Bayes (alpha=0.01) | Bonus | 0.9845 | 0.9388 | 0.9388 | 0.9388 |
+| **Voting (LR + SVM + NB, hard)** | Bonus | **0.9871** | 0.9889 | 0.9082 | **0.9468** |
+| Random Forest | Bonus | 0.9807 | 1.0000 | 0.8469 | 0.9171 |
+| Softmax Regression from scratch | Bonus | 0.9858 | 0.9888 | 0.8980 | 0.9412 |
+
+### Part C bonus: Arabic tweets (positive / negative)
+
+| Model | Type | Accuracy | Positive precision | Positive recall | Positive F1 | Macro F1 |
+|---|---|---:|---:|---:|---:|---:|
+| Logistic Regression | Bonus | 0.8185 | 0.8909 | 0.7259 | 0.8000 | 0.8169 |
+| Linear SVM | Bonus | 0.8185 | 0.8839 | 0.7333 | 0.8016 | 0.8172 |
+| **Naive Bayes (alpha=0.1)** | Bonus | **0.8370** | 0.8640 | 0.8000 | 0.8308 | **0.8368** |
+| Voting (LR + SVM + NB, hard) | Bonus | 0.8222 | 0.8919 | 0.7333 | 0.8049 | 0.8208 |
+| Random Forest | Bonus | 0.7630 | 0.8660 | 0.6222 | 0.7241 | 0.7582 |
 
 
 See the project report for the full metrics, confusion matrices and discussion.
@@ -95,8 +126,8 @@ See the project report for the full metrics, confusion matrices and discussion.
 
 | Name | Student ID | Contribution |
 |---|---|---|
-| Isra Abdalla Hassan Babiker | 212401671 | Text processing (Part C) |
-| Toga Mohamed Abdalla Hemt | 212401677 | Text processing (Part C) |
+| Isra Abdalla Hassan Babiker | 212401671 | Text processing (Part C(Arabic)) |
+| Toga Mohamed Abdalla Hemt | 212401677 | Text processing (Part C(English)) |
 | Bayan Nader Abdalarazig | 212377498 | GUI (Part D) |
 | Hassan Mohamed Hassan Mustafa | 212400302 | Image processing (Part B) |
 | Ammar Mohamed Abdalmajeed Othman | 212377504 | Image processing (Part B) |
