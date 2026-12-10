@@ -1,15 +1,15 @@
 # Machine Learning Project
 
 Machine learning on three types of data (numbers, images, text) with a simple GUI.
-Capital University – Team [TEAM NUMBER] 
+Capital University – Team [TEAM NUMBER]
 
-| Part | Problem | Dataset | Models |
-|---|---|---|---|
-| A | Regression (insurance charges) | Medical Insurance Cost (Kaggle) | Linear Regression, KNN Regressor |
-| B | Image classification (5 flowers) | Flowers Recognition (Kaggle) | Logistic Regression, KNN, K-Means |
-| C | Text classification (spam / ham) | SMS Spam Collection (UCI) | Logistic Regression, Linear SVM |
-| C (bonus) | Arabic sentiment | AJGT Arabic tweets | Logistic Regression, Linear SVM, Naive Bayes, Random Forest, Voting |
-| D | GUI | – | Loads all saved models |
+| Part | Problem | Dataset | Base models | Bonus models |
+|---|---|---|---|---|
+| A | Regression (insurance charges) | Medical Insurance Cost (Kaggle) | Linear Regression, KNN Regressor | Voting, Gradient Boosting, Linear Regression from scratch |
+| B | Image classification (5 flowers) | Flowers Recognition (Kaggle) | Logistic Regression, KNN, K-Means | Soft Voting, Random Forest, Softmax Regression from scratch |
+| C | Text classification (spam / ham) | SMS Spam Collection (UCI) | Logistic Regression, Linear SVM | Naive Bayes, Voting, Random Forest, Softmax Regression from scratch |
+| C (bonus) | Arabic sentiment | AJGT Arabic tweets | – | Logistic Regression, Linear SVM, Naive Bayes, Random Forest, Voting |
+| D | GUI | – | – | Loads all saved models |
 
 Bonuses: ensemble models, implementation from scratch (NumPy), Arabic text.
 
@@ -21,7 +21,7 @@ project/
 ├── part_b_images/      part_b_images_v2.ipynb
 ├── part_c_text/        part_c_text.ipynb, part_c_arabic.ipynb
 ├── gui/                app.py
-├── models/             saved models (.pkl)
+├── models/             saved models (.pkl) and metrics.json
 ├── datasets/           data (see "Datasets")
 ├── README.md
 └── requirements.txt
@@ -42,7 +42,7 @@ The text notebooks use NLTK stopwords. They download them automatically
 
 Put the data in the `datasets/` folder. Use the original, raw data.
 
-|| Part | Download link | Put it here |
+| Part | Download link | Put it here |
 |---|---|---|
 | A | [Medical Insurance Cost (Kaggle)](https://www.kaggle.com/datasets/mirichoi0218/insurance) | `datasets/numerical/insurance.csv` |
 | B | [Flowers Recognition (Kaggle)](https://www.kaggle.com/datasets/alxmamaev/flowers-recognition) (not uploaded, too large) | `datasets/images/flowers/` (one folder per class) |
@@ -54,10 +54,12 @@ The flowers folder must contain one sub-folder per class: daisy, dandelion, rose
 ## How to run the notebooks
 
 Open each notebook in Jupyter and run **Kernel → Restart & Run All** (run the cells from top to bottom).
-Each notebook trains the models and saves them in `models/`.
+Each notebook trains all its models (base and bonus) and saves them in `models/`.
+The last cell of each notebook also writes the test results to `models/metrics.json`,
+which the GUI shows in its "Model performance" tables.
 
 1. `part_a_numerical/01_insurance_eda.ipynb` – Part A
-2. `part_b_images/part_b_images.ipynb` – Part B
+2. `part_b_images/part_b_images_v2.ipynb` – Part B
 3. `part_c_text/part_c_text.ipynb` – Part C (English)
 4. `part_c_text/part_c_arabic.ipynb` – Part C bonus (Arabic)
 
@@ -72,7 +74,18 @@ streamlit run gui/app.py
 ```
 
 The GUI has 4 tabs: insurance cost, flower recognition, SMS spam filter, and Arabic sentiment.
-It only loads the saved models and never retrains.
+Each tab has a **Model** dropdown with every model trained for that task, bonus models included:
+
+| Tab | Models in the dropdown |
+|---|---|
+| Insurance cost | Gradient Boosting, KNN Regressor, Linear Regression, Voting, Linear Regression from scratch |
+| Flower recognition | Voting, Logistic Regression, KNN, Random Forest, Softmax Regression from scratch, K-Means |
+| SMS spam filter | Linear SVM, Logistic Regression, Naive Bayes, Voting, Random Forest, Softmax Regression from scratch |
+| Arabic sentiment | Linear SVM, Logistic Regression, Naive Bayes, Voting, Random Forest |
+
+The GUI only loads the saved models and never retrains. If a bonus model file is missing from `models/`,
+that model is left out of the dropdown and its file name is listed in the sidebar.
+Restart Streamlit after the notebooks save new models, because the GUI caches them.
 
 ## Main results (test set)
 ### Part A: Insurance (regression)
@@ -133,5 +146,3 @@ See the project report for the full metrics, confusion matrices and discussion.
 | Ammar Mohamed Abdalmajeed Othman | 212377504 | Image processing (Part B) |
 | Israa Naser Mustafa Abdalwahed | 212400138 | Numerical data (Part A) |
 | Shahd Khaled Fathy Seid | 212400525 | Numerical data (Part A) |
-
-

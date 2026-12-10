@@ -1,4 +1,5 @@
 import html
+import json
 import re
 from pathlib import Path
 from string import Template
@@ -15,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = BASE_DIR / "models"
 IMG_SIZE = 128   # must match the flowers notebook (part_b_images_v2)
 
-st.set_page_config(page_title="ML Project Dashboard", page_icon="📈", layout="wide")
+st.set_page_config(page_title="ML Model", page_icon="📈", layout="wide")
 
 # ------------------------------------------------------------------ styling
 CSS = Template("""
@@ -143,35 +144,74 @@ def metrics_table(headers, rows):
 
 
 # ------------------------------------------------------------------ loading
+class SoftmaxRegressionScratch:
+    """Empty stand-in so that an older sms_softmax_scratch.pkl (a pickled notebook
+    object) can still be loaded. Only its W and b are used."""
+
+
+# Models the dashboard cannot work without
+REQUIRED_FILES = {
+    "ins_gb": "insurance_gb.pkl",
+    "ins_knn": "insurance_knn.pkl",
+    "ins_linreg": "insurance_linreg.pkl",
+    "ins_imputer": "insurance_imputer.pkl",
+    "ins_scaler": "insurance_scaler.pkl",
+    "ins_columns": "insurance_columns.pkl",
+    "fl_logreg": "flowers_logreg.pkl",
+    "fl_knn": "flowers_knn.pkl",
+    "fl_voting": "flowers_voting.pkl",
+    "fl_kmeans": "flowers_kmeans.pkl",
+    "fl_mapping": "flowers_kmeans_mapping.pkl",
+    "fl_scaler": "flowers_scaler.pkl",
+    "fl_pca": "flowers_pca.pkl",
+    "fl_classes": "flowers_classes.pkl",
+    "sms_logreg": "sms_logreg.pkl",
+    "sms_svm": "sms_svm.pkl",
+    "sms_tfidf": "sms_tfidf.pkl",
+    "sms_stop": "sms_stopwords.pkl",
+    "ar_logreg": "arabic_tweets_logreg.pkl",
+    "ar_svm": "arabic_tweets_svm.pkl",
+    "ar_tfidf": "arabic_tweets_tfidf.pkl",
+    "ar_stop": "arabic_tweets_stopwords.pkl",
+}
+
+# Bonus models: if a file is missing, that model is simply not offered in the menu
+OPTIONAL_FILES = {
+    "ins_voting": "insurance_voting.pkl",
+    "ins_scratch": "insurance_linreg_scratch.pkl",
+    "fl_rf": "flowers_rf.pkl",
+    "fl_scratch": "flowers_softmax_scratch.pkl",
+    "sms_nb": "sms_nb.pkl",
+    "sms_voting": "sms_voting.pkl",
+    "sms_rf": "sms_rf.pkl",
+    "sms_scratch": "sms_softmax_scratch.pkl",
+    "ar_nb": "arabic_nb.pkl",
+    "ar_voting": "arabic_voting.pkl",
+    "ar_rf": "arabic_random_forest.pkl",
+}
+
+
 @st.cache_resource
 def load_models():
-    files = {
-        "ins_gb": "insurance_gb.pkl",
-        "ins_knn": "insurance_knn.pkl",
-        "ins_linreg": "insurance_linreg.pkl",
-        "ins_imputer": "insurance_imputer.pkl",
-        "ins_scaler": "insurance_scaler.pkl",
-        "ins_columns": "insurance_columns.pkl",
-        "fl_logreg": "flowers_logreg.pkl",
-        "fl_knn": "flowers_knn.pkl",
-        "fl_voting": "flowers_voting.pkl",
-        "fl_kmeans": "flowers_kmeans.pkl",
-        "fl_mapping": "flowers_kmeans_mapping.pkl",
-        "fl_scaler": "flowers_scaler.pkl",
-        "fl_pca": "flowers_pca.pkl",
-        "fl_classes": "flowers_classes.pkl",
-        "sms_logreg": "sms_logreg.pkl",
-        "sms_svm": "sms_svm.pkl",
-        "sms_tfidf": "sms_tfidf.pkl",
-        "sms_stop": "sms_stopwords.pkl",
-        "ar_logreg": "arabic_tweets_logreg.pkl",
-        "ar_svm": "arabic_tweets_svm.pkl",
-        "ar_tfidf": "arabic_tweets_tfidf.pkl",
-        "ar_stop": "arabic_tweets_stopwords.pkl",
-    }
-    models = {key: joblib.load(MODELS_DIR / name) for key, name in files.items()}
+    models = {key: joblib.load(MODELS_DIR / name) for key, name in REQUIRED_FILES.items()}
     models["sms_stop"] = set(models["sms_stop"])
     models["ar_stop"] = set(models["ar_stop"])
+
+    skipped = []
+    for key, name in OPTIONAL_FILES.items():
+        try:
+            models[key] = joblib.load(MODELS_DIR / name)
+        except Exception:
+            skipped.append(name)
+
+    # An old SMS scratch file may be a pickled object: keep only its weights
+    if "sms_scratch" in models and not isinstance(models["sms_scratch"], dict):
+        obj = models["sms_scratch"]
+        models["sms_scratch"] = {"W": obj.W, "b": obj.b}
+
+    models["_skipped"] = skipped
+    metrics_file = MODELS_DIR / "metrics.json"
+    models["_metrics"] = json.loads(metrics_file.read_text()) if metrics_file.exists() else {}
     return models
 
 
@@ -182,8 +222,60 @@ except FileNotFoundError as e:
     st.stop()
 
 
+# Menu name -> key in M. A model shows up only if its file was loaded.
+INS_MODELS = {
+    "Gradient Boosting": "ins_gb",
+    "KNN Regressor": "ins_knn",
+    "Linear Regression": "ins_linreg",
+    "Voting (Linear + KNN)": "ins_voting",
+    "Linear Regression (from scratch)": "ins_scratch",
+}
+FLOWER_MODELS = {
+    "Voting": "fl_voting",
+    "Logistic Regression": "fl_logreg",
+    "KNN": "fl_knn",
+    "Random Forest": "fl_rf",
+    "Softmax Regression (from scratch)": "fl_scratch",
+    "K-Means": "fl_kmeans",
+}
+SMS_MODELS = {
+    "Linear SVM": "sms_svm",
+    "Logistic Regression": "sms_logreg",
+    "Naive Bayes": "sms_nb",
+    "Voting": "sms_voting",
+    "Random Forest": "sms_rf",
+    "Softmax Regression (from scratch)": "sms_scratch",
+}
+ARABIC_MODELS = {
+    "Linear SVM": "ar_svm",
+    "Logistic Regression": "ar_logreg",
+    "Naive Bayes": "ar_nb",
+    "Voting": "ar_voting",
+    "Random Forest": "ar_rf",
+}
+
+
+def available(menu):
+    """Return {name: key} for the models whose files were loaded."""
+    return {name: key for name, key in menu.items() if key in M}
+
+
+def softmax(z):
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+def metric_rows(section_name, headers, rows):
+    """Use the table saved by the notebooks (models/metrics.json) when it exists."""
+    saved = M["_metrics"].get(section_name)
+    if saved:
+        return saved["headers"], saved["rows"]
+    return headers, rows
+
+
 # ------------------------------------------------------- Part A: insurance
-def predict_insurance(age, bmi, children, sex, smoker, region, model_name):
+def predict_insurance(age, bmi, children, sex, smoker, region, key):
     columns = M["ins_columns"]
     row = {col: 0 for col in columns}
     row["age"] = age
@@ -197,13 +289,10 @@ def predict_insurance(age, bmi, children, sex, smoker, region, model_name):
         row["region_" + region] = 1
     new_df = pd.DataFrame([row], columns=columns)
     x = M["ins_scaler"].transform(M["ins_imputer"].transform(new_df))
-    if model_name == "Gradient Boosting":
-        model = M["ins_gb"]
-    elif model_name == "KNN Regressor":
-        model = M["ins_knn"]
-    else:
-        model = M["ins_linreg"]
-    return float(model.predict(x)[0])
+    if key == "ins_scratch":
+        p = M["ins_scratch"]
+        return float(x[0] @ np.asarray(p["w"]) + float(p["b"]))
+    return float(M[key].predict(x)[0])
 
 
 # --------------------------------------------------------- Part B: flowers
@@ -304,21 +393,40 @@ def extract_features(img):
     return np.concatenate(feats)
 
 
-def predict_flower(pil_image, model_name):
+def predict_flower(pil_image, key):
+    """Return (flower name, class probabilities or None, k-means cluster or None)."""
     img = np.array(pil_image.convert("RGB"), dtype=np.uint8)
     img = cv2.resize(img, (IMG_SIZE, IMG_SIZE))
     feat = extract_features(img).reshape(1, -1)
     z = M["fl_pca"].transform(M["fl_scaler"].transform(feat))
-    probs, cluster = None, None
-    if model_name in ("Voting", "Logistic Regression", "KNN"):
-        model = {"Voting": M["fl_voting"], "Logistic Regression": M["fl_logreg"],
-                 "KNN": M["fl_knn"]}[model_name]
-        pred = int(model.predict(z)[0])
-        probs = model.predict_proba(z)[0]
-    else:
+    classes = M["fl_classes"]
+
+    if key == "fl_kmeans":
         cluster = int(M["fl_kmeans"].predict(z)[0])
-        pred = int(M["fl_mapping"][cluster])
-    return M["fl_classes"][pred], probs, cluster
+        return classes[int(M["fl_mapping"][cluster])], None, cluster
+
+    if key == "fl_scratch":
+        p = M["fl_scratch"]    # the scratch model was trained on standardized PCA features
+        z_std = (z - np.asarray(p["mu"])) / np.asarray(p["sd"])
+        probs = softmax(z_std @ np.asarray(p["W"]) + np.asarray(p["b"]))[0]
+        return classes[int(np.argmax(probs))], probs, None
+
+    model = M[key]
+    pred = int(model.predict(z)[0])
+    probs = model.predict_proba(z)[0] if hasattr(model, "predict_proba") else None   # hard voting has none
+    return classes[pred], probs, None
+
+
+# ------------------------------------- shared by the two text models (Part C)
+def predict_text(vec, key):
+    """Return (class 0/1, confidence or None). Class 1 is spam / positive."""
+    if key.endswith("_scratch"):
+        probs = softmax(vec.toarray() @ np.asarray(M[key]["W"]) + np.asarray(M[key]["b"]))[0]
+        return int(np.argmax(probs)), float(probs.max())
+    model = M[key]
+    label = int(model.predict(vec)[0])
+    confidence = float(model.predict_proba(vec)[0].max()) if hasattr(model, "predict_proba") else None
+    return label, confidence
 
 
 # ------------------------------------------------------ Part C: SMS (English)
@@ -329,17 +437,12 @@ def clean_sms(text):
     return " ".join(w for w in text.split() if w not in M["sms_stop"])
 
 
-def predict_sms(text, model_name):
+def predict_sms(text, key):
     cleaned = clean_sms(text)
     if not cleaned:
         return None, cleaned, None
-    vec = M["sms_tfidf"].transform([cleaned])
-    if model_name == "Logistic Regression":
-        model = M["sms_logreg"]
-        confidence = float(model.predict_proba(vec)[0].max())
-    else:
-        model, confidence = M["sms_svm"], None
-    return ("Spam" if model.predict(vec)[0] == 1 else "Ham"), cleaned, confidence
+    label, confidence = predict_text(M["sms_tfidf"].transform([cleaned]), key)
+    return ("Spam" if label == 1 else "Ham"), cleaned, confidence
 
 
 # ------------------------------------------------ Part C bonus: Arabic tweets
@@ -370,17 +473,12 @@ def clean_arabic(text):
     return " ".join(w for w in text.split() if w not in M["ar_stop"])
 
 
-def predict_arabic(text, model_name):
+def predict_arabic(text, key):
     cleaned = clean_arabic(text)
     if not cleaned:
         return None, cleaned, None
-    vec = M["ar_tfidf"].transform([cleaned])
-    if model_name == "Logistic Regression":
-        model = M["ar_logreg"]
-        confidence = float(model.predict_proba(vec)[0].max())
-    else:
-        model, confidence = M["ar_svm"], None
-    return ("Positive" if model.predict(vec)[0] == 1 else "Negative"), cleaned, confidence
+    label, confidence = predict_text(M["ar_tfidf"].transform([cleaned]), key)
+    return ("Positive" if label == 1 else "Negative"), cleaned, confidence
 
 
 # ------------------------------------------------------------ example texts
@@ -396,14 +494,14 @@ def set_text(key, value):
 
 # --------------------------------------------------------------------- page
 st.markdown(
-    '<div class="hero"><div class="hero-title">Machine Learning Project Dashboard</div>'
+    '<div class="hero"><div class="hero-title">Machine Learning Models</div>'
     '<div class="hero-sub">Insurance cost estimation &nbsp;·&nbsp; Flower recognition '
     '&nbsp;·&nbsp; SMS spam filtering &nbsp;·&nbsp; Arabic sentiment analysis</div></div>',
     unsafe_allow_html=True)
 
 with st.sidebar:
     st.markdown("### About")
-    st.write("Four trained models, one dashboard. Every model is loaded from the `models/` "
+    st.write("Four tasks, every model we trained. All models are loaded from the `models/` "
              "folder, and nothing is retrained here.")
     st.markdown("**Datasets**")
     st.write("Medical Insurance Cost (Kaggle)  \nFlowers Recognition (Kaggle)  \n"
@@ -411,6 +509,9 @@ with st.sidebar:
     st.markdown("**Pipeline**")
     st.write("Each input goes through the same preprocessing as in training: "
              "imputer and scaler, HOG, colour and texture features with PCA, TF-IDF.")
+    if M["_skipped"]:
+        st.markdown("**Not found in models/**")
+        st.caption(", ".join(M["_skipped"]) + ". Save them from the notebooks to add these models.")
 
 tab1, tab2, tab3, tab4 = st.tabs(
     ["Insurance Cost", "Flower Recognition", "SMS Spam Filter", "Arabic Sentiment"])
@@ -418,6 +519,7 @@ tab1, tab2, tab3, tab4 = st.tabs(
 # ------------------------------------------------------------- tab 1: numbers
 with tab1:
     section("Insurance cost estimator", "Enter a person's details to estimate the yearly medical insurance charges.")
+    ins_menu = available(INS_MODELS)
     left, right = st.columns([1.1, 1], gap="large")
     with left:
         c1, c2 = st.columns(2)
@@ -427,30 +529,31 @@ with tab1:
         sex = c2.selectbox("Sex", ["male", "female"], key="sex")
         smoker = c1.selectbox("Smoker", ["no", "yes"], key="smoker")
         region = c2.selectbox("Region", ["northeast", "northwest", "southeast", "southwest"], key="region")
-        model_a = st.radio("Model", ["Gradient Boosting", "KNN Regressor", "Linear Regression"],
-                           horizontal=True, key="model_a")
+        model_a = st.selectbox("Model", list(ins_menu), key="model_a")
         go_ins = st.button("Estimate charges", key="btn_ins")
     with right:
         if go_ins:
-            value = predict_insurance(age, bmi, children, sex, smoker, region, model_a)
+            value = predict_insurance(age, bmi, children, sex, smoker, region, ins_menu[model_a])
             result_card("Estimated yearly charges", f"${value:,.2f}", note=f"Model: {esc(model_a)}")
             chips([f"Age {age}", f"BMI {bmi}", f"{children} children", sex.title(),
                    "Smoker" if smoker == "yes" else "Non-smoker", region.title()])
         else:
             empty_card("Your estimate will appear here.")
     with st.expander("Model performance on the test set"):
-        metrics_table(["Model", "MAE", "RMSE", "R²"],
-                      [["Gradient Boosting", "2,506.16", "4,623.07", "0.875"],
-                       ["KNN Regressor (k=3)", "3,270.54", "5,451.26", "0.826"],
-                       ["Linear Regression", "4,041.91", "6,162.78", "0.777"]])
+        headers, rows = metric_rows(
+            "insurance", ["Model", "MAE", "RMSE", "R²"],
+            [["Gradient Boosting", "2,506.16", "4,623.07", "0.875"],
+             ["KNN Regressor (k=3)", "3,270.54", "5,451.26", "0.826"],
+             ["Linear Regression", "4,041.91", "6,162.78", "0.777"]])
+        metrics_table(headers, rows)
 
 # -------------------------------------------------------------- tab 2: image
 with tab2:
     section("Flower recognition", "Upload a photo of a daisy, dandelion, rose, sunflower or tulip.")
+    flower_menu = available(FLOWER_MODELS)
     left, right = st.columns([1, 1.2], gap="large")
     with left:
-        model_b = st.radio("Model", ["Voting", "Logistic Regression", "KNN", "K-Means"],
-                           horizontal=True, key="model_b")
+        model_b = st.selectbox("Model", list(flower_menu), key="model_b")
         upload = st.file_uploader("Upload a flower photo (JPG or PNG)", type=["jpg", "jpeg", "png"], key="upload")
         image = None
         if upload is not None:
@@ -464,31 +567,35 @@ with tab2:
         go_flower = st.button("Identify flower", key="btn_flower", disabled=image is None)
     with right:
         if go_flower and image is not None:
-            label, probs, cluster = predict_flower(image, model_b)
-            if probs is not None:
-                result_card("Predicted flower", label.title(), note=f"Model: {esc(model_b)}")
-                prob_bars(M["fl_classes"], probs)
-            else:
+            label, probs, cluster = predict_flower(image, flower_menu[model_b])
+            if cluster is not None:
                 result_card("Predicted flower", label.title(),
                             note=f"Model: K-Means. The image fell in cluster {cluster}, "
                                  f"which is named after its most common flower.")
+            else:
+                result_card("Predicted flower", label.title(), note=f"Model: {esc(model_b)}")
+                if probs is not None:
+                    prob_bars(M["fl_classes"], probs)
         else:
             empty_card("Upload an image and press the button to see the prediction.")
     with st.expander("Model performance on the test set"):
-        metrics_table(["Model", "Accuracy", "Macro F1"],
-                      [["Voting (soft)", "0.691", "0.684"],
-                       ["Logistic Regression", "0.657", "0.652"],
-                       ["KNN (k=10)", "0.594", "0.578"],
-                       ["K-Means (30 clusters)", "0.443", "0.420"]])
+        headers, rows = metric_rows(
+            "flowers", ["Model", "Accuracy", "Macro F1"],
+            [["Voting (soft)", "0.691", "0.684"],
+             ["Logistic Regression", "0.657", "0.652"],
+             ["KNN (k=10)", "0.594", "0.578"],
+             ["K-Means (30 clusters)", "0.443", "0.420"]])
+        metrics_table(headers, rows)
         st.caption("These models use hand-made features (HOG, colour and texture), so "
                    "treat the predictions as a demonstration.")
 
 # --------------------------------------------------------------- tab 3: text
 with tab3:
     section("SMS spam filter", "Type or paste an English text message and check whether it looks like spam.")
+    sms_menu = available(SMS_MODELS)
     left, right = st.columns([1.1, 1], gap="large")
     with left:
-        model_c = st.radio("Model", ["Linear SVM", "Logistic Regression"], horizontal=True, key="model_c")
+        model_c = st.selectbox("Model", list(sms_menu), key="model_c")
         e1, e2 = st.columns(2)
         e1.button("Load a spam example", key="ex_spam", on_click=set_text, args=("sms_text", SPAM_EXAMPLE))
         e2.button("Load a normal message", key="ex_ham", on_click=set_text, args=("sms_text", HAM_EXAMPLE))
@@ -496,7 +603,7 @@ with tab3:
         go_sms = st.button("Check message", key="btn_sms")
     with right:
         if go_sms:
-            label, cleaned, confidence = predict_sms(sms, model_c)
+            label, cleaned, confidence = predict_sms(sms, sms_menu[model_c])
             if label is None:
                 st.warning("Please type a message that contains English words.")
             else:
@@ -512,16 +619,19 @@ with tab3:
         else:
             empty_card("The prediction will appear here.")
     with st.expander("Model performance on the test set"):
-        metrics_table(["Model", "Accuracy", "Spam precision", "Spam recall", "Spam F1"],
-                      [["Logistic Regression", "0.9858", "0.989", "0.898", "0.941"],
-                       ["Linear SVM", "0.9871", "0.989", "0.908", "0.947"]])
+        headers, rows = metric_rows(
+            "sms", ["Model", "Accuracy", "Spam precision", "Spam recall", "Spam F1"],
+            [["Logistic Regression", "0.9858", "0.989", "0.898", "0.941"],
+             ["Linear SVM", "0.9871", "0.989", "0.908", "0.947"]])
+        metrics_table(headers, rows)
 
 # ------------------------------------------------------------- tab 4: Arabic
 with tab4:
     section("Arabic tweet sentiment", "Type an Arabic tweet and check whether its sentiment is positive or negative.")
+    arabic_menu = available(ARABIC_MODELS)
     left, right = st.columns([1.1, 1], gap="large")
     with left:
-        model_d = st.radio("Model", ["Linear SVM", "Logistic Regression"], horizontal=True, key="model_d")
+        model_d = st.selectbox("Model", list(arabic_menu), key="model_d")
         a1, a2 = st.columns(2)
         a1.button("Load a positive example", key="ex_pos", on_click=set_text, args=("tweet_text", POS_EXAMPLE))
         a2.button("Load a negative example", key="ex_neg", on_click=set_text, args=("tweet_text", NEG_EXAMPLE))
@@ -529,7 +639,7 @@ with tab4:
         go_ar = st.button("Predict sentiment", key="btn_ar")
     with right:
         if go_ar:
-            label, cleaned, confidence = predict_arabic(tweet, model_d)
+            label, cleaned, confidence = predict_arabic(tweet, arabic_menu[model_d])
             if label is None:
                 st.warning("Please type a tweet that contains Arabic words.")
             else:
@@ -545,10 +655,12 @@ with tab4:
         else:
             empty_card("The prediction will appear here.")
     with st.expander("Model performance on the test set"):
-        metrics_table(["Model", "Accuracy", "Macro F1"],
-                      [["Logistic Regression", "0.8185", "0.817"],
-                       ["Linear SVM", "0.8185", "0.817"],
-                       ["Naive Bayes (ensemble study)", "0.8370", "0.837"]])
+        headers, rows = metric_rows(
+            "arabic", ["Model", "Accuracy", "Macro F1"],
+            [["Logistic Regression", "0.8185", "0.817"],
+             ["Linear SVM", "0.8185", "0.817"],
+             ["Naive Bayes (ensemble study)", "0.8370", "0.837"]])
+        metrics_table(headers, rows)
         st.caption("Trained on AJGT, 1,800 short Jordanian tweets, so short informal tweets work best.")
 
 st.markdown('<div class="footer">Machine Learning Project &nbsp;·&nbsp; '

@@ -1,0 +1,168 @@
+{
+  "insurance": {
+    "headers": [
+      "Model",
+      "MAE",
+      "RMSE",
+      "R\u00b2"
+    ],
+    "rows": [
+      [
+        "Gradient Boosting",
+        "2,506.16",
+        "4,623.07",
+        "0.875"
+      ],
+      [
+        "Voting",
+        "3,334.08",
+        "5,428.22",
+        "0.827"
+      ],
+      [
+        "KNN (k=3)",
+        "3,270.54",
+        "5,451.26",
+        "0.826"
+      ],
+      [
+        "Linear Regression",
+        "4,041.91",
+        "6,162.78",
+        "0.777"
+      ],
+      [
+        "Linear Regression (Scratch)",
+        "4,041.91",
+        "6,162.78",
+        "0.777"
+      ]
+    ]
+  },
+  "flowers": {
+    "headers": [
+      "Model",
+      "Accuracy",
+      "Macro F1"
+    ],
+    "rows": [
+      [
+        "Logistic Regression",
+        "0.657",
+        "0.652"
+      ],
+      [
+        "KNN (k=10)",
+        "0.594",
+        "0.578"
+      ],
+      [
+        "K-Means (30 clusters)",
+        "0.443",
+        "0.420"
+      ],
+      [
+        "Voting (soft)",
+        "0.691",
+        "0.684"
+      ],
+      [
+        "Random Forest",
+        "0.546",
+        "0.520"
+      ],
+      [
+        "Softmax from scratch (standardized)",
+        "0.630",
+        "0.622"
+      ]
+    ]
+  },
+  "sms": {
+    "headers": [
+      "Model",
+      "Accuracy",
+      "Spam precision",
+      "Spam recall",
+      "Spam F1"
+    ],
+    "rows": [
+      [
+        "Logistic Regression",
+        "0.9858",
+        "0.989",
+        "0.898",
+        "0.941"
+      ],
+      [
+        "Linear SVM",
+        "0.9871",
+        "0.989",
+        "0.908",
+        "0.947"
+      ],
+      [
+        "Naive Bayes (alpha=0.01)",
+        "0.9845",
+        "0.939",
+        "0.939",
+        "0.939"
+      ],
+      [
+        "Voting Classifier",
+        "0.9871",
+        "0.989",
+        "0.908",
+        "0.947"
+      ],
+      [
+        "Random Forest",
+        "0.9807",
+        "1.000",
+        "0.847",
+        "0.917"
+      ],
+      [
+        "Softmax from Scratch",
+        "0.9858",
+        "0.989",
+        "0.898",
+        "0.941"
+      ]
+    ]
+  },
+  "arabic": {
+    "headers": [
+      "Model",
+      "Accuracy",
+      "Macro F1"
+    ],
+    "rows": [
+      [
+        "Logistic Regression",
+        "0.8185",
+        "0.817"
+      ],
+      [
+        "Linear SVM",
+        "0.8185",
+        "0.817"
+      ],
+      [
+        "Naive Bayes (alpha=0.1)",
+        "0.8370",
+        "0.837"
+      ],
+      [
+        "Voting (hard, LR+SVM+NB)",
+        "0.8222",
+        "0.821"
+      ],
+      [
+        "Random Forest",
+        "0.7630",
+        "0.758"
+      ]
+    ]
+  }
+}
